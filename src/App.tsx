@@ -1,0 +1,1295 @@
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Autoplay, Navigation, Pagination, EffectFade, Parallax } from "swiper/modules";
+import { motion } from "framer-motion";
+import AOS from "aos";
+
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+import "swiper/css/effect-fade";
+import "aos/dist/aos.css";
+
+type NavItem = { label: string; href: string };
+type GalleryCategory = "all" | "weddings" | "reception" | "mehendi" | "corporate";
+
+type HeroSlide = {
+  id: number;
+  title: string;
+  subtitle: string;
+  description: string;
+  badge?: string;
+  image?: string;
+  video?: string;
+  isPortrait?: boolean;
+};
+
+type GalleryItem = {
+  id: number;
+  title: string;
+  category: Exclude<GalleryCategory, "all"> | "haldi" | "temple" | "baraat";
+  image: string;
+};
+
+type Testimonial = {
+  name: string;
+  role: string;
+  text: string;
+};
+
+function useScrollSpy(ids: string[], offset = 120) {
+  const [active, setActive] = useState(ids[0] ?? "");
+
+  useEffect(() => {
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter(Boolean) as HTMLElement[];
+    if (!elements.length) return;
+
+    const onScroll = () => {
+      const y = window.scrollY + offset;
+      let current = elements[0].id;
+      for (const el of elements) {
+        if (el.offsetTop <= y) current = el.id;
+      }
+      setActive(current);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [ids, offset]);
+
+  return active;
+}
+
+function useCountUp(target: number, durationMs = 1600) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    let frame: number;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs]);
+
+  return value;
+}
+
+const heroSlides: HeroSlide[] = [
+  {
+    id: 0,
+    title: "Cinematic Haldi Ceremony",
+    subtitle: "Tradition • Joy • Marigold Blossoms",
+    description:
+      "Witness the vibrant colors and joyful emotions of a traditional Haldi ceremony, orchestrated with luxury and cultural authenticity.",
+    video: "/hero.mp4",
+  },
+  {
+    id: 1,
+    title: "The Grand Royal Entry",
+    subtitle: "Majesty • Celebration • Aura",
+    description:
+      "Witness the grand royal entry of the couple, designed with elegance and premium production standards.",
+    video: "/hero1.mp4",
+  },
+  {
+    id: 2,
+    title: "Luxurious Wedding Decor",
+    subtitle: "Elegance • Artistry • Floral Design",
+    description:
+      "Experience our signature wedding decor stories, featuring marigold mandaps and chandelier receptions.",
+    image: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=2070&auto=format&fit=crop",
+  },
+  {
+    id: 3,
+    title: "Grand Indian Wedding Stage",
+    subtitle: "Mandap • Reception • Sangeet",
+    description:
+      "Temple-inspired mandaps, chandelier stages and floral aisles designed for unforgettable Indian weddings.",
+    image: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=2070&auto=format&fit=crop",
+  },
+  {
+    id: 4,
+    title: "Sacred South Indian Mandap",
+    subtitle: "Kalyanam • Muhurtham • Traditions",
+    description:
+      "Kanjeevaram sarees, silk dhotis and brass lamps framed within an elegant South Indian mandap.",
+    image: "https://images.unsplash.com/photo-1595191028517-0e24ec1469e5?q=80&w=2070&auto=format&fit=crop",
+  },
+  {
+    id: 5,
+    title: "Corporate Celebrations in Style",
+    subtitle: "Awards • Launches • Offsites",
+    description:
+      "Modern lighting, stage design and guest experiences tailored for Indian brands and corporate events.",
+    image: "https://images.unsplash.com/photo-1511578314322-379afb476865?q=80&w=2070&auto=format&fit=crop",
+  },
+  {
+    id: 6,
+    title: "Joyful Birthday & Private Parties",
+    subtitle: "Milestones • Kids • Family",
+    description:
+      "Theme-based decor, photo corners and immersive experiences for birthdays and private gatherings.",
+    image: "https://images.unsplash.com/photo-1530103043960-ef38714abb15?q=80&w=2069&auto=format&fit=crop",
+  },
+  {
+    id: 7,
+    title: "Timeless Traditional Ambience",
+    subtitle: "Lighting • Diyas • Florals",
+    description:
+      "Warm golden lighting, diyas and floral rangolis that turn any space into a traditional Indian celebration.",
+    image: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=2070&auto=format&fit=crop",
+  },
+];
+
+const galleryItems: GalleryItem[] = [
+  {
+    id: 1,
+    title: "Haldi Ceremony Marigold Shower",
+    category: "haldi",
+    image:
+      "https://dstudios.in/wp-content/uploads/2024/11/haldi-photoshoot-scaled.webp",
+  },
+  {
+    id: 2,
+    title: "Temple Wedding Mandap",
+    category: "temple",
+    image:
+      "https://image.wedmegood.com/resized-nw/600X/wp-content/uploads/2021/01/bb2405e5a0a6eb67c5c9f79a5d2b4f55.jpg",
+  },
+  {
+    id: 3,
+    title: "Floral Reception Stage",
+    category: "reception",
+    image:
+      "https://www.vasavidecorations.com/uploads/blog-images/img_687a13c4e935a2.84165416.jpg",
+  },
+  {
+    id: 4,
+    title: "Mehendi Lounge Decor",
+    category: "mehendi",
+    image:
+      "https://i.ytimg.com/vi/zJyTkAWx1Hs/maxresdefault.jpg",
+  },
+  {
+    id: 5,
+    title: "South Indian Wedding Rituals",
+    category: "weddings",
+    image:
+      "https://image9.photobiz.com/8584/13_20220310143550_10094893_xlarge.jpg",
+  },
+  {
+    id: 6,
+    title: "North Indian Baraat Night",
+    category: "baraat",
+    image:
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=80",
+  },
+  {
+    id: 7,
+    title: "Corporate Gala Evening",
+    category: "corporate",
+    image:
+      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1800&q=80",
+  },
+  {
+    id: 8,
+    title: "Royal Couple Portrait",
+    category: "weddings",
+    image:
+      "https://images.unsplash.com/photo-1529636798458-92182e662485?auto=format&fit=crop&w=1800&q=80",
+  },
+];
+
+const testimonials: Testimonial[] = [
+  {
+    name: "Ramesh & Lakshmi",
+    role: "Traditional South Indian Wedding",
+    text: "The mandap looked like a divine temple. Every muhurtham, every ritual was perfectly timed and our parents felt completely at ease.",
+  },
+  {
+    name: "Arjun & Kavya",
+    role: "Reception & Sangeet",
+    text: "From the chandelier stage to the live music and lighting design, the reception felt like a royal film set—yet warm and personal.",
+  },
+  {
+    name: "Priya Sharma",
+    role: "Housewarming & Naming Ceremony",
+    text: "They handled decor, priests, logistics and hospitality with such grace. Our home looked elegant, grounded in tradition, and photo-perfect.",
+  },
+];
+
+const galleryFilters: { id: GalleryCategory; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "weddings", label: "Weddings" },
+  { id: "reception", label: "Reception" },
+  { id: "mehendi", label: "Mehendi" },
+  { id: "corporate", label: "Corporate" },
+];
+
+function scrollToId(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+export function App() {
+  const navItems: NavItem[] = useMemo(
+    () => [
+      { label: "Home", href: "hero" },
+      { label: "About", href: "about" },
+      { label: "Services", href: "services" },
+      { label: "Gallery", href: "gallery" },
+      { label: "Testimonials", href: "testimonials" },
+      { label: "Contact", href: "contact" },
+    ],
+    []
+  );
+
+  const activeSection = useScrollSpy(navItems.map((n) => n.href));
+
+  const [isNavSolid, setIsNavSolid] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<GalleryCategory>("all");
+  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [isMusicOn, setIsMusicOn] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const eventsCount = useCountUp(500);
+  const yearsCount = useCountUp(10);
+  const satisfactionCount = useCountUp(100);
+
+  useEffect(() => {
+    AOS.init({
+      duration: 800,
+      easing: "ease-out-quart",
+      once: true,
+      offset: 80,
+    });
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoaded(true);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setIsNavSolid(y > 40);
+      setShowBackToTop(y > 320);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio(
+      "https://cdn.pixabay.com/download/audio/2021/08/04/audio_b51d2adfd9.mp3?filename=indian-instrumental-royal-8181.mp3"
+    );
+    audio.loop = true;
+    audioRef.current = audio;
+
+    return () => {
+      audio.pause();
+      audioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (isMusicOn) {
+      audio
+        .play()
+        .catch(() => {
+          setIsMusicOn(false);
+        });
+    } else {
+      audio.pause();
+    }
+  }, [isMusicOn]);
+
+  const filteredGallery = useMemo(() => {
+    if (activeFilter === "all") return galleryItems;
+    return galleryItems.filter((item) => item.category === activeFilter);
+  }, [activeFilter]);
+
+  return (
+    <div className="relative min-h-screen bg-[color:var(--cream)] text-zinc-900">
+      {!isLoaded && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1A1A1A] text-[color:var(--cream)] preloader-fade">
+          <div className="text-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-2xl shadow-black/40"
+            >
+              <span className="text-3xl">🪔</span>
+            </motion.div>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="mt-6 text-xs uppercase tracking-[0.3em] text-[color:var(--gold)]"
+            >
+              Shubhamasthu Events
+            </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="mt-2 text-lg font-display font-semibold"
+            >
+              Crafting Divine Celebrations
+            </motion.h1>
+          </div>
+        </div>
+      )}
+
+      <header
+        className={[
+          "fixed inset-x-0 top-0 z-50 transition-all duration-500",
+          isNavSolid
+            ? "border-b border-white/10 bg-[#1A1A1A]/95 text-[color:var(--cream)] backdrop-blur-md shadow-lg shadow-black/40"
+            : "border-b border-transparent bg-gradient-to-b from-black/40 via-black/10 to-transparent text-white backdrop-blur-sm",
+        ].join(" ")}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => scrollToId("hero")}
+            className="group flex items-center gap-3"
+            aria-label="Shubhamasthu Events Home"
+          >
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-md shadow-black/40">
+              <span className="text-xl text-[#1A1A1A]">शु</span>
+            </div>
+            <div className="text-left">
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[color:var(--gold)]">
+                Luxury Events
+              </p>
+              <p className="font-display text-sm font-semibold">
+                Shubhamasthu <span className="opacity-80">Events</span>
+              </p>
+            </div>
+          </button>
+
+          {/* ── NAVBAR: increased font size, padding, and letter-spacing ── */}
+          <nav className="hidden items-center gap-1.5 lg:flex">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.href;
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => scrollToId(item.href)}
+                  className={[
+                    "relative rounded-full px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.22em] transition-colors",
+                    isActive
+                      ? "bg-[color:var(--gold)] text-[#1A1A1A]"
+                      : "text-white/90 hover:bg-white/10",
+                  ].join(" ")}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute inset-x-3 -bottom-1 h-px rounded-full bg-gradient-to-r from-transparent via-[#fef3c7] to-transparent" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsMusicOn((v) => !v)}
+              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[color:var(--gold)] shadow-sm shadow-black/30 transition hover:bg-white/10 md:inline-flex"
+            >
+              {isMusicOn ? "Pause Music" : "Play Music"}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToId("contact")}
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 md:inline-flex"
+            >
+              Plan Your Event
+            </button>
+            <a
+              href="/booking"
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 md:inline-flex"
+            >
+              Book Now
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="golden-scrollbar">
+        <section
+          id="hero"
+          className="relative h-[60vh] min-h-[360px] bg-[#050506] pt-16 text-white sm:h-[70vh] lg:h-screen"
+        >
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black via-[#1A1A1A] to-[#1A1A1A]" />
+          <div className="floating-particles -z-10">
+            {Array.from({ length: 20 }).map((_, i) => (
+              <span
+                key={i}
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  bottom: `${Math.random() * 100}%`,
+                  animationDelay: `${Math.random() * 10}s`,
+                  animationDuration: `${10 + Math.random() * 10}s`,
+                }}
+              />
+            ))}
+          </div>
+
+          <Swiper
+            modules={[Autoplay, Navigation, Pagination, EffectFade, Parallax]}
+            autoplay={{ delay: 4000, disableOnInteraction: false }}
+            loop
+            effect="fade"
+            navigation
+            pagination={{ clickable: true }}
+            speed={900}
+            parallax
+            className="h-full w-full"
+          >
+            {heroSlides.map((slide) => (
+              <SwiperSlide key={slide.id}>
+                <div className="relative h-full w-full overflow-hidden">
+                  {slide.video ? (
+                    <video
+                      src={slide.video}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent" />
+
+                  <div className="relative flex h-full items-center">
+                    <div className="mx-auto flex max-w-6xl flex-col items-center px-4 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:text-left">
+                      <motion.div
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.7 }}
+                        className="max-w-2xl"
+                      >
+                        <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--gold)] ring-1 ring-white/15">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--gold)]" />
+                          Luxury Indian Event Management
+                        </div>
+
+                        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+                          Creating{" "}
+                          <span className="text-[color:var(--gold)]">
+                            Unforgettable
+                          </span>{" "}
+                          Indian Celebrations
+                        </h1>
+
+                        <p className="mt-4 text-xs font-medium uppercase tracking-[0.24em] text-white/80 sm:text-[11px]">
+                          Wedding | Corporate | Birthday | Traditional Events
+                        </p>
+
+                        <p className="mt-5 text-sm leading-relaxed text-white/80 sm:text-base">
+                          {slide.description}
+                        </p>
+
+                        <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                          <button
+                            type="button"
+                            onClick={() => scrollToId("contact")}
+                            className="gold-shimmer inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-6 py-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#1A1A1A] shadow-lg shadow-black/40 transition-transform duration-300 hover:scale-[1.03]"
+                          >
+                            Book Your Event Now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => scrollToId("services")}
+                            className="inline-flex items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm transition hover:bg-white/10"
+                          >
+                            View Services
+                          </button>
+                        </div>
+                      </motion.div>
+
+                      <motion.div
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2, duration: 0.7 }}
+                        className="mt-8 grid w-full max-w-md grid-cols-3 gap-3 rounded-3xl bg-white/5 p-4 text-[11px] ring-1 ring-white/10 lg:mt-0"
+                      >
+                        <div className="rounded-2xl bg-black/30 p-3 text-center">
+                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
+                            {eventsCount}+
+                          </p>
+                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
+                            Events
+                          </p>
+                        </div>
+                        <div className="rounded-2xl bg-black/30 p-3 text-center">
+                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
+                            {yearsCount}+
+                          </p>
+                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
+                            Years
+                          </p>
+                        </div>
+                        <div className="rounded-2xl bg-black/30 p-3 text-center">
+                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
+                            {satisfactionCount}%
+                          </p>
+                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
+                            Happy Clients
+                          </p>
+                        </div>
+                      </motion.div>
+                    </div>
+                  </div>
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-32 bg-gradient-to-t from-[color:var(--cream)] to-transparent" />
+        </section>
+
+        <section
+          id="about"
+          className="relative overflow-hidden bg-[color:var(--cream)] py-16 sm:py-20"
+        >
+          <div className="pointer-events-none absolute inset-0 opacity-25 mix-blend-soft-light">
+            <div
+              className="absolute -left-10 top-0 h-64 w-64 rounded-full bg-gradient-to-br from-[color:var(--gold)]/40 to-transparent blur-3xl"
+              aria-hidden
+            />
+            <div
+              className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-gradient-to-tl from-[color:var(--maroon)]/30 to-transparent blur-3xl"
+              aria-hidden
+            />
+          </div>
+
+          <div className="relative mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:px-8">
+            <div data-aos="fade-up">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                About Shubhamasthu Events
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                A Luxury Indian Event Studio With a Soul
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                We specialise in bespoke Indian weddings, temple rituals, housewarming
+                ceremonies, corporate celebrations and milestone events. Our team blends
+                traditional customs with contemporary design, ensuring every moment feels
+                culturally rooted yet visually modern.
+              </p>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                From mandap concepts, immersive lighting and floral artistry to logistics,
+                artist management and hospitality—every detail is thoughtfully stitched
+                together so you can be fully present with your loved ones.
+              </p>
+
+              <dl className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
+                <div className="rounded-2xl border border-[color:var(--gold)]/40 bg-white/70 p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--maroon)]">
+                    Events Curated
+                  </dt>
+                  <dd className="mt-2 font-display text-2xl font-semibold text-zinc-900">
+                    {eventsCount}+
+                  </dd>
+                  <p className="mt-1 text-[11px] text-zinc-600">
+                    Weddings, receptions, mehendi, haldi, corporate & more.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-black/5 bg-white/80 p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--maroon)]">
+                    Experience
+                  </dt>
+                  <dd className="mt-2 font-display text-2xl font-semibold text-zinc-900">
+                    {yearsCount}+ yrs
+                  </dd>
+                  <p className="mt-1 text-[11px] text-zinc-600">
+                    Seasoned planners, designers & on-ground specialists.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-black/5 bg-white/80 p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[color:var(--maroon)]">
+                    Satisfaction
+                  </dt>
+                  <dd className="mt-2 font-display text-2xl font-semibold text-zinc-900">
+                    {satisfactionCount}%
+                  </dd>
+                  <p className="mt-1 text-[11px] text-zinc-600">
+                    Families who happily recommend us to their circles.
+                  </p>
+                </div>
+              </dl>
+            </div>
+
+            <div data-aos="zoom-in-left" className="lg:justify-self-end">
+              <div className="relative h-80 max-w-md overflow-hidden rounded-3xl border border-black/5 bg-[#1A1A1A] shadow-2xl shadow-black/20">
+                <img
+                  src="https://images.unsplash.com/photo-1524492449090-497c5d2edc1b?auto=format&fit=crop&w=1900&q=80"
+                  alt="Luxury Indian wedding decor setup"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1A1A1A] via-[#1A1A1A]/30 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-6">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[color:var(--gold)]">
+                    Signature Decor Stories
+                  </p>
+                  <p className="mt-2 font-display text-lg font-semibold text-white">
+                    Marigold mandaps, temple bells & chandelier receptions.
+                  </p>
+                  <p className="mt-2 text-[11px] text-white/80">
+                    Designed end-to-end with moodboards, 3D layouts and vendor curation.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="services"
+          className="bg-gradient-to-b from-white via-[color:var(--cream)] to-white py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl" data-aos="fade-up">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                Services
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                Curated Experiences for Every Celebration
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                Whether it&apos;s an intimate temple wedding or a 1000+ guest reception, we
+                design, plan and manage every detail with a calm, disciplined approach.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: "Wedding Planning",
+                  desc: "Concept, decor, rituals, logistics, hospitality & vendor management for multi-day weddings.",
+                  tag: "Mandap • Baraat • Reception",
+                  image:
+                    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjKItxX0tCZ-S7tL0ApBJfphuNVhPgUTHA0g&s",
+                },
+                {
+                  title: "Corporate Events",
+                  desc: "Off-sites, awards nights, launches and annual days with brand-forward, premium production design.",
+                  tag: "Gala • Launch • Awards",
+                  image:
+                    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-SLQcGOZZYvzBGeI3XLGk0eX8W2D2zoO98Q&s",
+                },
+                {
+                  title: "Birthday Parties",
+                  desc: "Milestone birthdays and kids' parties styled with playful yet elegant Indian-themed decor.",
+                  tag: "Themes • Cakes • Décor",
+                  image:
+                    "https://image.cdn.shpy.in/337348/SKU-1472_0-1715368310868.jpg?format=webp",
+                },
+                {
+                  title: "Traditional Functions",
+                  desc: "Housewarmings, naming ceremonies and temple rituals planned with cultural sensitivity and style.",
+                  tag: "Pooja • Rituals • Décor",
+                  image:
+                    "https://www.shutterstock.com/image-photo/delhi-india-dec-31-2024-260nw-2637622727.jpg",
+                },
+              ].map((service) => (
+                <article
+                  key={service.title}
+                  data-aos="fade-up"
+                  className="group relative overflow-hidden rounded-3xl border border-black/5 bg-black/5 shadow-sm transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:border-[color:var(--gold)]/60 hover:shadow-xl hover:shadow-[color:var(--maroon)]/20"
+                >
+                  <div
+                    className="relative h-48 overflow-hidden"
+                    style={{
+                      backgroundImage: `url(${service.image})`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent transition duration-500 group-hover:from-black/85 group-hover:via-black/40" />
+                    <div className="absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100 group-hover:ring-2 group-hover:ring-[color:var(--gold)]/80 group-hover:ring-offset-2 group-hover:ring-offset-[color:var(--cream)]" />
+                    <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-white">
+                      <span className="rounded-full bg-white/10 px-3 py-1 font-semibold uppercase tracking-[0.18em]">
+                        Premium
+                      </span>
+                      <span className="rounded-full bg-[color:var(--gold)]/90 px-3 py-1 font-semibold text-[#1A1A1A]">
+                        {service.tag}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative flex flex-col justify-between gap-4 bg-white/90 p-5 backdrop-blur-sm">
+                    <div>
+                      <h3 className="font-display text-lg font-semibold text-zinc-900">
+                        {service.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-700">
+                        {service.desc}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => scrollToId("contact")}
+                        className="relative inline-flex items-center gap-2 rounded-full border border-[color:var(--gold)]/60 bg-[color:var(--cream)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--maroon)] transition hover:bg-[color:var(--gold)]/10"
+                      >
+                        View Details
+                        <span className="transition-transform group-hover:translate-x-0.5">
+                          →
+                        </span>
+                      </button>
+                      <p className="text-[11px] text-zinc-500">
+                        Full planning & on-day coordination
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="gallery"
+          className="bg-[color:var(--dark)]/95 py-16 text-[color:var(--cream)] sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div data-aos="fade-right">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--gold)]">
+                  Gallery
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                  A Glimpse Into Our Celebrations
+                </h2>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-[color:var(--cream)]/80 sm:text-base">
+                  From haldi marigold showers to chandelier receptions, explore our visual
+                  stories across weddings, mehendi, receptions and corporate nights.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2" data-aos="fade-left">
+                {galleryFilters.map((filter) => {
+                  const isActive = activeFilter === filter.id;
+                  return (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      onClick={() => setActiveFilter(filter.id)}
+                      className={[
+                        "rounded-full px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition",
+                        isActive
+                          ? "bg-[color:var(--gold)] text-[#1A1A1A]"
+                          : "border border-white/15 bg-white/5 text-[color:var(--cream)]/80 hover:bg-white/10",
+                      ].join(" ")}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="mt-10 columns-1 gap-4 sm:columns-2 lg:columns-3"
+              data-aos="fade-up"
+            >
+              {filteredGallery.map((item) => (
+                <figure
+                  key={item.id}
+                  className="group relative mb-4 break-inside-avoid overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-lg shadow-black/40"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-full w-full transform object-cover transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                    onClick={() => setLightboxItem(item)}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-90 transition group-hover:from-black/80" />
+                  <figcaption className="absolute inset-x-0 bottom-0 p-4">
+                    <p className="font-display text-sm font-semibold">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-[color:var(--gold)]">
+                      {item.category}
+                    </p>
+                  </figcaption>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxItem(item)}
+                    className="absolute inset-0 hidden items-center justify-center bg-black/30 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--cream)] backdrop-blur-sm transition group-hover:flex"
+                  >
+                    View in Lightbox
+                  </button>
+                </figure>
+              ))}
+            </div>
+
+            {lightboxItem && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+                onClick={() => setLightboxItem(null)}
+              >
+                <div
+                  className="relative max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-3xl bg-[#050505]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <img
+                    src={lightboxItem.image}
+                    alt={lightboxItem.title}
+                    className="max-h-[65vh] w-full object-contain"
+                  />
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-black/70 px-4 py-3 text-[color:var(--cream)]">
+                    <div>
+                      <p className="font-display text-sm font-semibold">
+                        {lightboxItem.title}
+                      </p>
+                      <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-[color:var(--gold)]">
+                        {lightboxItem.category}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxItem(null)}
+                      className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--cream)] hover:bg-white/20"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section
+          id="testimonials"
+          className="relative overflow-hidden bg-[color:var(--cream)] py-16 sm:py-20"
+        >
+          <div className="pointer-events-none absolute inset-0 bg-[url('https://images.unsplash.com/photo-1524492514791-505e3d6c96be?auto=format&fit=crop&w=2000&q=60')] bg-cover bg-center opacity-[0.14]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[color:var(--cream)]/90 via-[color:var(--cream)] to-white" />
+
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl" data-aos="fade-up">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                Testimonials
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                Loved by Families Across India
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                Hear from couples and families who trusted us with their most sacred
+                milestones—from muhurtham mornings to late-night reception dance floors.
+              </p>
+            </div>
+
+            <div className="mt-10 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-10">
+              <div data-aos="fade-right">
+                <Swiper
+                  modules={[Autoplay, Pagination]}
+                  autoplay={{ delay: 6000, disableOnInteraction: false }}
+                  loop
+                  pagination={{ clickable: true }}
+                  speed={700}
+                  className="rounded-3xl bg-white/90 p-6 shadow-xl shadow-black/10 backdrop-blur"
+                >
+                  {testimonials.map((t) => (
+                    <SwiperSlide key={t.name}>
+                      <figure>
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-display text-lg font-semibold text-zinc-900">
+                              {t.name}
+                            </p>
+                            <p className="mt-1 text-xs font-medium uppercase tracking-[0.2em] text-[color:var(--maroon)]">
+                              {t.role}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-0.5 text-[color:var(--gold)]">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <span key={i} className="text-sm">
+                                ★
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <blockquote className="mt-5 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                          "{t.text}"
+                        </blockquote>
+                        <p className="mt-4 text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+                          Verified Client • Shubhamasthu Events
+                        </p>
+                      </figure>
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              </div>
+
+              <div className="mt-10 lg:mt-0" data-aos="zoom-in-left">
+                <div className="lux-glass rounded-3xl border border-[color:var(--gold)]/40 p-6 shadow-2xl shadow-[color:var(--maroon)]/15">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                    Why Families Trust Us
+                  </p>
+                  <ul className="mt-4 space-y-3 text-sm text-zinc-800">
+                    <li className="flex gap-2">
+                      <span className="mt-1 text-[color:var(--gold)]">◆</span>
+                      <span>
+                        Dedicated planners for rituals, decor, hospitality and logistics—so
+                        every detail has an owner.
+                      </span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="mt-1 text-[color:var(--gold)]">◆</span>
+                      <span>
+                        Trusted vendors pan-India for photography, makeup, artists, AV and
+                        floral production.
+                      </span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="mt-1 text-[color:var(--gold)]">◆</span>
+                      <span>
+                        Clear timelines, checklists and budgets shared upfront for complete
+                        transparency.
+                      </span>
+                    </li>
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => scrollToId("contact")}
+                    className="gold-shimmer mt-6 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[color:var(--maroon)] via-[#9b2344] to-[color:var(--maroon)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--cream)] shadow-md shadow-[color:var(--maroon)]/40"
+                  >
+                    Schedule a Consultation
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="contact"
+          className="bg-gradient-to-b from-white via-[color:var(--cream)] to-white py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+              <div data-aos="fade-right">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                  Contact
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                  Share Your Dream Celebration With Us
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                  Tell us about your rituals, guest count, venue, and aesthetic—we&apos;ll
+                  respond with a tailored concept, moodboard and investment range.
+                </p>
+
+                <div className="mt-8 grid gap-4 text-sm sm:grid-cols-2">
+                  <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
+                      Phone
+                    </p>
+                    <p className="mt-2 font-semibold text-zinc-900">
+                      +91 8197935982
+                    </p>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      Call or WhatsApp for quick queries.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
+                      Email
+                    </p>
+                    <p className="mt-2 font-semibold text-zinc-900">
+                      hello@shubhamasthuevents.com
+                    </p>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      Share brief, venues, dates & references.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div data-aos="fade-left" className="lg:justify-self-end">
+                <form
+                  className="lux-glass rounded-3xl border border-black/5 p-6 shadow-2xl shadow-black/10 sm:p-7"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    alert("Thank you! Our team will connect with you shortly.");
+                  }}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--maroon)]">
+                    Enquiry Form
+                  </p>
+                  <p className="mt-2 text-xs text-zinc-600">
+                    Fill in the details below. We usually reply within 24 business hours.
+                  </p>
+
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="relative">
+                      <input
+                        required
+                        id="name"
+                        name="name"
+                        placeholder=" "
+                        className="peer w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                      />
+                      <label
+                        htmlFor="name"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Full Name
+                      </label>
+                    </div>
+
+                    <div className="relative">
+                      <input
+                        required
+                        id="phone"
+                        name="phone"
+                        inputMode="tel"
+                        placeholder=" "
+                        className="peer w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                      />
+                      <label
+                        htmlFor="phone"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Phone (WhatsApp)
+                      </label>
+                    </div>
+
+                    <div className="relative">
+                      <input
+                        required
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder=" "
+                        className="peer w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                      />
+                      <label
+                        htmlFor="email"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Email
+                      </label>
+                    </div>
+
+                    <div className="relative">
+                      <select
+                        id="eventType"
+                        name="eventType"
+                        className="peer w-full appearance-none rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                        defaultValue=""
+                      >
+                        <option value="" disabled>
+                          Select event type
+                        </option>
+                        <option>Wedding</option>
+                        <option>Engagement / Reception</option>
+                        <option>Housewarming (Griha Pravesh)</option>
+                        <option>Naming Ceremony</option>
+                        <option>Corporate Event</option>
+                        <option>Birthday / Private Event</option>
+                        <option>Other</option>
+                      </select>
+                      <label
+                        htmlFor="eventType"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Event Type
+                      </label>
+                    </div>
+
+                    <div className="relative sm:col-span-2">
+                      <input
+                        id="date"
+                        name="date"
+                        type="date"
+                        placeholder=" "
+                        className="peer w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                      />
+                      <label
+                        htmlFor="date"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Preferred Date(s)
+                      </label>
+                    </div>
+
+                    <div className="relative sm:col-span-2">
+                      <textarea
+                        id="message"
+                        name="message"
+                        rows={4}
+                        placeholder=" "
+                        className="peer w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
+                      />
+                      <label
+                        htmlFor="message"
+                        className="pointer-events-none absolute left-4 top-3 origin-[0] rounded-full bg-white px-2 text-[11px] font-medium text-zinc-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-translate-y-3 peer-focus:scale-90 peer-focus:text-[color:var(--maroon)]"
+                      >
+                        Share your venues, rituals, decor style & guest count
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <button
+                      type="submit"
+                      className="gold-shimmer inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-[color:var(--maroon)] via-[#9b2344] to-[color:var(--maroon)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--cream)] shadow-md shadow-[color:var(--maroon)]/40 hover:brightness-105"
+                    >
+                      Submit Enquiry
+                    </button>
+                    <p className="text-[11px] text-zinc-500">
+                      By submitting, you consent to us contacting you over call, WhatsApp or
+                      email.
+                    </p>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-black/5 bg-white py-10 text-xs text-zinc-600 sm:py-12">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:px-8">
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-sm">
+                <span className="text-lg text-[#1A1A1A]">शु</span>
+              </div>
+              <div>
+                <p className="font-display text-sm font-semibold text-[color:var(--maroon)]">
+                  Shubhamasthu Events
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Luxury Indian Wedding & Event Management Studio
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 max-w-md text-[11px] leading-relaxed text-zinc-600">
+              Based in Bangalore and executing across India—temple towns, palaces, resorts and
+              city hotels. We bring a calm, detail-obsessed approach to your most sacred days.
+            </p>
+          </div>
+
+          <div className="grid gap-8 sm:grid-cols-3 lg:gap-10">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-800">
+                Quick Links
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {navItems.map((item) => (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => scrollToId(item.href)}
+                    className="block text-[11px] text-zinc-600 transition hover:text-[color:var(--maroon)]"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-800">
+                Services
+              </p>
+              <ul className="mt-3 space-y-1.5 text-[11px] text-zinc-600">
+                <li>Wedding Planning</li>
+                <li>Engagement & Reception</li>
+                <li>Housewarming (Griha Pravesh)</li>
+                <li>Naming Ceremony</li>
+                <li>Corporate Events</li>
+                <li>Birthday & Private Events</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-800">
+                Social
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {["Instagram", "Facebook", "YouTube"].map((s) => (
+                  <a
+                    key={s}
+                    href="#"
+                    className="inline-flex items-center justify-center rounded-full border border-black/10 bg-[color:var(--cream)] px-3 py-1.5 text-[11px] font-semibold text-zinc-700 transition hover:border-[color:var(--gold)]/60 hover:text-[color:var(--maroon)]"
+                  >
+                    {s}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-2 border-t border-black/5 px-4 pt-5 text-[10px] text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
+          <p>© {new Date().getFullYear()} Shubhamasthu Events. All rights reserved.</p>
+          <p>Bangalore • Temple towns • Destination weddings across India</p>
+        </div>
+      </footer>
+
+      <a
+        href="https://wa.me/919000000000?text=Hi%20Shubhamasthu%20Events%2C%20I%27d%20like%20to%20plan%20a%20celebration."
+        target="_blank"
+        rel="noreferrer"
+        className="fixed bottom-24 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-black/40 transition hover:scale-105 sm:bottom-28"
+        aria-label="Chat on WhatsApp"
+      >
+        <span className="text-lg">💬</span>
+        <span className="hidden sm:inline">WhatsApp</span>
+      </a>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="fixed bottom-6 right-4 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] text-xs font-semibold text-[#1A1A1A] shadow-lg shadow-black/40 transition hover:-translate-y-0.5 hover:brightness-110 sm:bottom-8"
+          aria-label="Back to top"
+        >
+          ↑
+        </button>
+      )}
+    </div>
+  );
+}
