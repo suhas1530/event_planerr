@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination, EffectFade, Parallax } from "swiper/modules";
 import { motion } from "framer-motion";
@@ -21,7 +21,6 @@ type HeroSlide = {
   description: string;
   badge?: string;
   image?: string;
-  video?: string;
   isPortrait?: boolean;
 };
 
@@ -94,7 +93,8 @@ const heroSlides: HeroSlide[] = [
     subtitle: "Tradition • Joy • Marigold Blossoms",
     description:
       "Witness the vibrant colors and joyful emotions of a traditional Haldi ceremony, orchestrated with luxury and cultural authenticity.",
-    video: "/hero.mp4",
+    image:
+      "https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=2070&auto=format&fit=crop",
   },
   {
     id: 1,
@@ -102,7 +102,8 @@ const heroSlides: HeroSlide[] = [
     subtitle: "Majesty • Celebration • Aura",
     description:
       "Witness the grand royal entry of the couple, designed with elegance and premium production standards.",
-    video: "/hero1.mp4",
+    image:
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=80",
   },
   {
     id: 2,
@@ -246,6 +247,12 @@ function scrollToId(id: string) {
 }
 
 export function App() {
+  const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
+  const [enquiryFeedback, setEnquiryFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
   const navItems: NavItem[] = useMemo(
     () => [
       { label: "Home", href: "hero" },
@@ -266,12 +273,61 @@ export function App() {
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isMusicOn, setIsMusicOn] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const eventsCount = useCountUp(500);
   const yearsCount = useCountUp(10);
   const satisfactionCount = useCountUp(100);
+
+  async function handleEnquirySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setIsSubmittingEnquiry(true);
+    setEnquiryFeedback(null);
+
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          phone: data.get("phone"),
+          email: data.get("email"),
+          eventType: data.get("eventType"),
+          date: data.get("date"),
+          message: data.get("message"),
+        }),
+      });
+
+      if (!response.ok) {
+        const result: unknown = await response.json();
+        const message =
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          typeof result.error === "string"
+            ? result.error
+            : "We could not submit your enquiry. Please try again.";
+        throw new Error(message);
+      }
+
+      form.reset();
+      setEnquiryFeedback({
+        type: "success",
+        message: "Thank you! Your enquiry has been sent. Our team will be in touch.",
+      });
+    } catch (error) {
+      setEnquiryFeedback({
+        type: "error",
+        message: error instanceof Error ? error.message : "Unable to submit your enquiry.",
+      });
+    } finally {
+      setIsSubmittingEnquiry(false);
+    }
+  }
 
   useEffect(() => {
     AOS.init({
@@ -353,7 +409,7 @@ export function App() {
               transition={{ delay: 0.3 }}
               className="mt-6 text-xs uppercase tracking-[0.3em] text-[color:var(--gold)]"
             >
-              Shubhamasthu Events
+              SAMBRAMA
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, y: 8 }}
@@ -375,27 +431,26 @@ export function App() {
             : "border-b border-transparent bg-gradient-to-b from-black/40 via-black/10 to-transparent text-white backdrop-blur-sm",
         ].join(" ")}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => scrollToId("hero")}
             className="group flex items-center gap-3"
-            aria-label="Shubhamasthu Events Home"
+            aria-label="SAMBRAMA home"
           >
             <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-md shadow-black/40">
-              <span className="text-xl text-[#1A1A1A]">शु</span>
+              <span className="font-display text-xl font-bold text-[#1A1A1A]">S</span>
             </div>
             <div className="text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[color:var(--gold)]">
                 Luxury Events
               </p>
               <p className="font-display text-sm font-semibold">
-                Shubhamasthu <span className="opacity-80">Events</span>
+                SAMBRAMA <span className="opacity-80">Events</span>
               </p>
             </div>
           </button>
 
-          {/* ── NAVBAR: increased font size, padding, and letter-spacing ── */}
           <nav className="hidden items-center gap-1.5 lg:flex">
             {navItems.map((item) => {
               const isActive = activeSection === item.href;
@@ -423,26 +478,72 @@ export function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg text-[color:var(--gold)] transition hover:bg-white/15 lg:hidden"
+              aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+            >
+              {isMobileMenuOpen ? "×" : "☰"}
+            </button>
+            <button
+              type="button"
               onClick={() => setIsMusicOn((v) => !v)}
-              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[color:var(--gold)] shadow-sm shadow-black/30 transition hover:bg-white/10 md:inline-flex"
+              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[color:var(--gold)] shadow-sm shadow-black/30 transition hover:bg-white/10 lg:inline-flex"
             >
               {isMusicOn ? "Pause Music" : "Play Music"}
             </button>
             <button
               type="button"
               onClick={() => scrollToId("contact")}
-              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 md:inline-flex"
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 lg:inline-flex"
             >
               Plan Your Event
             </button>
             <a
               href="/booking"
-              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 md:inline-flex"
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 lg:inline-flex"
             >
               Book Now
             </a>
           </div>
         </div>
+        {isMobileMenuOpen && (
+          <div
+            id="mobile-navigation"
+            className="absolute inset-x-0 top-full border-t border-white/10 bg-[#1A1A1A]/95 px-5 py-4 text-[color:var(--cream)] shadow-xl shadow-black/30 backdrop-blur-xl lg:hidden"
+          >
+            <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    scrollToId(item.href);
+                  }}
+                  className={`rounded-xl px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                    activeSection === item.href
+                      ? "bg-[color:var(--gold)]/15 text-[color:var(--gold)]"
+                      : "text-white/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  scrollToId("contact");
+                }}
+                className="mt-2 rounded-xl bg-[color:var(--gold)] px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.16em] text-[#1A1A1A]"
+              >
+                Plan your event
+              </button>
+            </nav>
+          </div>
+        )}
       </header>
 
       <main className="golden-scrollbar">
@@ -478,111 +579,58 @@ export function App() {
           >
             {heroSlides.map((slide) => (
               <SwiperSlide key={slide.id}>
-                <div className="relative h-full w-full overflow-hidden">
-                  {slide.video ? (
-                    <video
-                      src={slide.video}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={slide.image}
-                      alt={slide.title}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
+                <div className="hero-slide-media relative h-full w-full overflow-hidden">
+                  <img
+                    src={slide.image}
+                    alt={slide.title}
+                    className="h-full w-full object-cover"
+                    loading={slide.id === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
                   <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60" />
                   <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent" />
 
-                  <div className="relative flex h-full items-center">
-                    <div className="mx-auto flex max-w-6xl flex-col items-center px-4 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:text-left">
-                      <motion.div
-                        initial={{ opacity: 0, y: 18 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.7 }}
-                        className="max-w-2xl"
-                      >
-                        <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--gold)] ring-1 ring-white/15">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--gold)]" />
-                          Luxury Indian Event Management
-                        </div>
-
-                        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
-                          Creating{" "}
-                          <span className="text-[color:var(--gold)]">
-                            Unforgettable
-                          </span>{" "}
-                          Indian Celebrations
-                        </h1>
-
-                        <p className="mt-4 text-xs font-medium uppercase tracking-[0.24em] text-white/80 sm:text-[11px]">
-                          Wedding | Corporate | Birthday | Traditional Events
-                        </p>
-
-                        <p className="mt-5 text-sm leading-relaxed text-white/80 sm:text-base">
-                          {slide.description}
-                        </p>
-
-                        <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                          <button
-                            type="button"
-                            onClick={() => scrollToId("contact")}
-                            className="gold-shimmer inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-6 py-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#1A1A1A] shadow-lg shadow-black/40 transition-transform duration-300 hover:scale-[1.03]"
-                          >
-                            Book Your Event Now
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => scrollToId("services")}
-                            className="inline-flex items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm transition hover:bg-white/10"
-                          >
-                            View Services
-                          </button>
-                        </div>
-                      </motion.div>
-
-                      <motion.div
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2, duration: 0.7 }}
-                        className="mt-8 grid w-full max-w-md grid-cols-3 gap-3 rounded-3xl bg-white/5 p-4 text-[11px] ring-1 ring-white/10 lg:mt-0"
-                      >
-                        <div className="rounded-2xl bg-black/30 p-3 text-center">
-                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
-                            {eventsCount}+
-                          </p>
-                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
-                            Events
-                          </p>
-                        </div>
-                        <div className="rounded-2xl bg-black/30 p-3 text-center">
-                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
-                            {yearsCount}+
-                          </p>
-                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
-                            Years
-                          </p>
-                        </div>
-                        <div className="rounded-2xl bg-black/30 p-3 text-center">
-                          <p className="font-display text-xl font-semibold text-[color:var(--gold)]">
-                            {satisfactionCount}%
-                          </p>
-                          <p className="mt-1 font-medium uppercase tracking-[0.16em] text-white/70">
-                            Happy Clients
-                          </p>
-                        </div>
-                      </motion.div>
-                    </div>
-                  </div>
                 </div>
               </SwiperSlide>
             ))}
           </Swiper>
 
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center">
+            <div className="mx-auto w-full max-w-7xl px-8 text-center sm:px-12 lg:px-16 lg:text-left">
+              <div className="pointer-events-none max-w-2xl rounded-2xl bg-black/40 p-5 backdrop-blur-[2px] sm:p-8">
+                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[color:var(--gold)] ring-1 ring-white/20">
+                  Your celebration, beautifully connected
+                </p>
+                <h1 className="mt-5 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+                  Make every moment{" "}
+                  <span className="text-[color:var(--gold)]">SAMBRAMA.</span>
+                </h1>
+                <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/90 sm:text-base lg:mx-0">
+                  We bring you trusted event professionals and services to make
+                  weddings, family occasions and celebrations easier to plan.
+                </p>
+                <div className="pointer-events-auto mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
+                  <button
+                    type="button"
+                    onClick={() => scrollToId("contact")}
+                    className="gold-shimmer inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#1A1A1A] shadow-lg shadow-black/40 transition hover:brightness-105"
+                  >
+                    Plan your event
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToId("services")}
+                    className="inline-flex items-center justify-center rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm transition hover:bg-white/20"
+                  >
+                    Explore services
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-32 bg-gradient-to-t from-[color:var(--cream)] to-transparent" />
         </section>
 
@@ -604,7 +652,7 @@ export function App() {
           <div className="relative mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:px-8">
             <div data-aos="fade-up">
               <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
-                About Shubhamasthu Events
+                About SAMBRAMA
               </p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
                 A Luxury Indian Event Studio With a Soul
@@ -841,6 +889,10 @@ export function App() {
                     alt={item.title}
                     className="h-full w-full transform object-cover transition duration-500 group-hover:scale-105"
                     loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                      event.currentTarget.parentElement?.classList.add("gallery-image-fallback");
+                    }}
                     onClick={() => setLightboxItem(item)}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-90 transition group-hover:from-black/80" />
@@ -955,7 +1007,7 @@ export function App() {
                           "{t.text}"
                         </blockquote>
                         <p className="mt-4 text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-                          Verified Client • Shubhamasthu Events
+                          Verified Client • SAMBRAMA
                         </p>
                       </figure>
                     </SwiperSlide>
@@ -1051,10 +1103,7 @@ export function App() {
               <div data-aos="fade-left" className="lg:justify-self-end">
                 <form
                   className="lux-glass rounded-3xl border border-black/5 p-6 shadow-2xl shadow-black/10 sm:p-7"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    alert("Thank you! Our team will connect with you shortly.");
-                  }}
+                  onSubmit={handleEnquirySubmit}
                 >
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--maroon)]">
                     Enquiry Form
@@ -1118,6 +1167,7 @@ export function App() {
                       <select
                         id="eventType"
                         name="eventType"
+                        required
                         className="peer w-full appearance-none rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm text-zinc-900 shadow-sm outline-none ring-[color:var(--gold)]/30 transition focus:ring-4"
                         defaultValue=""
                       >
@@ -1176,15 +1226,26 @@ export function App() {
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="submit"
-                      className="gold-shimmer inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-[color:var(--maroon)] via-[#9b2344] to-[color:var(--maroon)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--cream)] shadow-md shadow-[color:var(--maroon)]/40 hover:brightness-105"
+                      disabled={isSubmittingEnquiry}
+                      className="gold-shimmer inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-[color:var(--maroon)] via-[#9b2344] to-[color:var(--maroon)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--cream)] shadow-md shadow-[color:var(--maroon)]/40 hover:brightness-105 disabled:cursor-wait disabled:opacity-70"
                     >
-                      Submit Enquiry
+                      {isSubmittingEnquiry ? "Sending…" : "Submit Enquiry"}
                     </button>
                     <p className="text-[11px] text-zinc-500">
                       By submitting, you consent to us contacting you over call, WhatsApp or
                       email.
                     </p>
                   </div>
+                  {enquiryFeedback && (
+                    <p
+                      role={enquiryFeedback.type === "error" ? "alert" : "status"}
+                      className={`mt-4 text-xs ${
+                        enquiryFeedback.type === "error" ? "text-red-700" : "text-emerald-800"
+                      }`}
+                    >
+                      {enquiryFeedback.message}
+                    </p>
+                  )}
                 </form>
               </div>
             </div>
@@ -1197,11 +1258,11 @@ export function App() {
           <div>
             <div className="flex items-center gap-3">
               <div className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-sm">
-                <span className="text-lg text-[#1A1A1A]">शु</span>
+                <span className="font-display text-lg font-bold text-[#1A1A1A]">S</span>
               </div>
               <div>
                 <p className="font-display text-sm font-semibold text-[color:var(--maroon)]">
-                  Shubhamasthu Events
+                  SAMBRAMA
                 </p>
                 <p className="text-[11px] text-zinc-500">
                   Luxury Indian Wedding & Event Management Studio
@@ -1264,13 +1325,17 @@ export function App() {
           </div>
         </div>
         <div className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-2 border-t border-black/5 px-4 pt-5 text-[10px] text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} Shubhamasthu Events. All rights reserved.</p>
-          <p>Bangalore • Temple towns • Destination weddings across India</p>
+          <p>© {new Date().getFullYear()} SAMBRAMA. All rights reserved.</p>
+          <p className="flex flex-wrap items-center gap-x-2">
+            <span>Bangalore • Temple towns • Destination weddings across India</span>
+            <span aria-hidden="true">·</span>
+            <a href="/admin" className="transition hover:text-[color:var(--maroon)]">Admin dashboard</a>
+          </p>
         </div>
       </footer>
 
       <a
-        href="https://wa.me/919000000000?text=Hi%20Shubhamasthu%20Events%2C%20I%27d%20like%20to%20plan%20a%20celebration."
+        href="https://wa.me/919000000000?text=Hi%20SAMBRAMA%2C%20I%27d%20like%20to%20plan%20a%20celebration."
         target="_blank"
         rel="noreferrer"
         className="fixed bottom-24 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-black/40 transition hover:scale-105 sm:bottom-28"

@@ -5,19 +5,113 @@
   --maroon: #7B1E3A;
   --cream: #F8F1E5;
   --dark: #1A1A1A;
+  --swiper-theme-color: #C6A75E;
+  --swiper-navigation-color: #C6A75E;
 }
 
 html {
+  overflow-x: clip !important;
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: clip;
   background-color: var(--cream);
   color: #111827; /* zinc-900 */
   font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  overflow-x: clip;
+}
+
+::selection {
+  background: rgb(198 167 94 / 35%);
+  color: #1A1A1A;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.swiper-button-next,
+.swiper-button-prev {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 9999px;
+  background: rgb(26 26 26 / 48%);
+  color: var(--gold);
+  backdrop-filter: blur(8px);
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.swiper-button-next:hover,
+.swiper-button-prev:hover {
+  transform: scale(1.05);
+  background: rgb(26 26 26 / 78%);
+}
+
+.swiper-button-next::after,
+.swiper-button-prev::after {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.swiper-pagination-bullet {
+  width: 7px;
+  height: 7px;
+  background: white;
+  opacity: 0.62;
+  transition: width 180ms ease, opacity 180ms ease;
+}
+
+.swiper-pagination-bullet-active {
+  width: 22px;
+  border-radius: 9999px;
+  background: var(--gold);
+  opacity: 1;
+}
+
+.hero-slide-media {
+  background:
+    radial-gradient(ellipse at 72% 45%, rgb(198 167 94 / 36%), transparent 36%),
+    linear-gradient(125deg, #391622, #120b0e);
+}
+
+.gallery-image-fallback {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(198 167 94 / 24%), transparent 40%),
+    linear-gradient(145deg, #532333, #21151a);
+}
+
+.gallery-image-fallback::before {
+  position: absolute;
+  color: rgb(234 212 166 / 70%);
+  content: "SAMBRAMA";
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
 }
 
 .font-display {
@@ -120,5 +214,29 @@ body {
   to {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+@media (max-width: 640px) {
+  .swiper-button-next,
+  .swiper-button-prev {
+    width: 36px;
+    height: 36px;
+  }
+
+  .swiper-button-next::after,
+  .swiper-button-prev::after {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
