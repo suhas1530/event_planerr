@@ -3,6 +3,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/vendors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ai-assistant",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/budget-planner",
+      "destination": "/index.html"
+    },
+    {
       "source": "/admin/:path*",
       "destination": "/index.html"
     },

@@ -11,7 +11,7 @@ import "swiper/css/pagination";
 import "swiper/css/effect-fade";
 import "aos/dist/aos.css";
 
-type NavItem = { label: string; href: string };
+type NavItem = { label: string; href: string; route?: boolean };
 type GalleryCategory = "all" | "weddings" | "reception" | "mehendi" | "corporate";
 
 type HeroSlide = {
@@ -240,10 +240,61 @@ const galleryFilters: { id: GalleryCategory; label: string }[] = [
   { id: "corporate", label: "Corporate" },
 ];
 
+const celebrationTypes = [
+  "Weddings",
+  "Engagements",
+  "Baby Showers",
+  "Birthday Parties",
+  "Anniversary Celebrations",
+  "Housewarming",
+  "Naming Ceremonies",
+  "Corporate Events",
+  "Traditional Functions",
+  "Other Celebrations",
+];
+
+const vendorCategories = [
+  "Wedding Venues",
+  "Convention Centres",
+  "Marriage Halls",
+  "Resorts",
+  "Catering",
+  "Photography",
+  "Videography",
+  "Decorations",
+  "Makeup Artists",
+  "Mehendi Artists",
+  "Entertainment",
+  "Wedding Planners",
+];
+
+const budgetCategories = [
+  { name: "Venue and Mantapa", share: 0.4 },
+  { name: "Catering", share: 0.2 },
+  { name: "Decoration and Flowers", share: 0.1 },
+  { name: "Photography and Videography", share: 0.08 },
+  { name: "Makeup and Styling", share: 0.05 },
+  { name: "Jewellery and Accessories", share: 0.04 },
+  { name: "Clothing", share: 0.03 },
+  { name: "Invitations and Gifts", share: 0.03 },
+  { name: "Entertainment", share: 0.02 },
+  { name: "Transportation", share: 0.02 },
+  { name: "Rituals and Other Expenses", share: 0.01 },
+  { name: "Emergency / Contingency Fund", share: 0.02 },
+];
+
 function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function navigateTo(href: string) {
+  if (href.startsWith("/")) {
+    window.location.assign(href);
+    return;
+  }
+  scrollToId(href);
 }
 
 export function App() {
@@ -256,16 +307,18 @@ export function App() {
   const navItems: NavItem[] = useMemo(
     () => [
       { label: "Home", href: "hero" },
-      { label: "About", href: "about" },
-      { label: "Services", href: "services" },
-      { label: "Gallery", href: "gallery" },
-      { label: "Testimonials", href: "testimonials" },
-      { label: "Contact", href: "contact" },
+      { label: "Celebrations", href: "celebrations" },
+      { label: "Find Vendors", href: "/vendors", route: true },
+      { label: "Budget Planner", href: "/budget-planner", route: true },
+      { label: "AI Assistant", href: "/ai-assistant", route: true },
+      { label: "My Events", href: "my-events" },
+      { label: "About Us", href: "about" },
+      { label: "Contact Us", href: "contact" },
     ],
     []
   );
 
-  const activeSection = useScrollSpy(navItems.map((n) => n.href));
+  const activeSection = useScrollSpy(navItems.filter((item) => !item.route).map((item) => item.href));
 
   const [isNavSolid, setIsNavSolid] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -274,6 +327,11 @@ export function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isMusicOn, setIsMusicOn] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [selectedVendorCategory, setSelectedVendorCategory] = useState("All services");
+  const [vendorSearch, setVendorSearch] = useState("");
+  const [budgetTotal, setBudgetTotal] = useState(1500000);
+  const [budgetEdits, setBudgetEdits] = useState<Record<string, number>>({});
+  const [assistantPrompt, setAssistantPrompt] = useState("");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -390,6 +448,22 @@ export function App() {
     return galleryItems.filter((item) => item.category === activeFilter);
   }, [activeFilter]);
 
+  const visibleVendorCategories = vendorCategories.filter((category) => {
+    const matchesSearch = category.toLowerCase().includes(vendorSearch.toLowerCase());
+    const matchesCategory =
+      selectedVendorCategory === "All services" || category === selectedVendorCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const budgetAllocations = budgetCategories.map((category) => ({
+    ...category,
+    amount:
+      budgetEdits[category.name] ??
+      Math.round(Math.max(0, budgetTotal) * category.share),
+  }));
+  const allocatedBudget = budgetAllocations.reduce((sum, item) => sum + item.amount, 0);
+  const remainingBudget = budgetTotal - allocatedBudget;
+
   return (
     <div className="relative min-h-screen bg-[color:var(--cream)] text-zinc-900">
       {!isLoaded && (
@@ -399,9 +473,9 @@ export function App() {
               initial={{ opacity: 0, scale: 0.8, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.7, ease: "easeOut" }}
-              className="inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-2xl shadow-black/40"
+              className="inline-flex h-16 w-16 overflow-hidden rounded-full border border-[color:var(--gold)]/70 shadow-2xl shadow-black/40"
             >
-              <span className="text-3xl">🪔</span>
+              <img src="/sambrama-logo.jpeg" alt="" className="h-full w-full object-cover" />
             </motion.div>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
@@ -438,9 +512,11 @@ export function App() {
             className="group flex items-center gap-3"
             aria-label="SAMBRAMA home"
           >
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-md shadow-black/40">
-              <span className="font-display text-xl font-bold text-[#1A1A1A]">S</span>
-            </div>
+            <img
+              src="/sambrama-logo.jpeg"
+              alt=""
+              className="h-11 w-11 rounded-full border border-[color:var(--gold)]/70 object-cover shadow-md shadow-black/40"
+            />
             <div className="text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[color:var(--gold)]">
                 Luxury Events
@@ -451,16 +527,16 @@ export function App() {
             </div>
           </button>
 
-          <nav className="hidden items-center gap-1.5 lg:flex">
+          <nav className="hidden max-w-[62vw] items-center gap-0.5 overflow-x-auto xl:flex">
             {navItems.map((item) => {
               const isActive = activeSection === item.href;
               return (
                 <button
                   key={item.href}
                   type="button"
-                  onClick={() => scrollToId(item.href)}
+                  onClick={() => navigateTo(item.href)}
                   className={[
-                    "relative rounded-full px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.22em] transition-colors",
+                    "relative whitespace-nowrap rounded-full px-2.5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors 2xl:px-3 2xl:text-[11px]",
                     isActive
                       ? "bg-[color:var(--gold)] text-[#1A1A1A]"
                       : "text-white/90 hover:bg-white/10",
@@ -479,7 +555,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen((open) => !open)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg text-[color:var(--gold)] transition hover:bg-white/15 lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg text-[color:var(--gold)] transition hover:bg-white/15 xl:hidden"
               aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
@@ -489,20 +565,20 @@ export function App() {
             <button
               type="button"
               onClick={() => setIsMusicOn((v) => !v)}
-              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[color:var(--gold)] shadow-sm shadow-black/30 transition hover:bg-white/10 lg:inline-flex"
+              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[color:var(--gold)] shadow-sm shadow-black/30 transition hover:bg-white/10 2xl:inline-flex"
             >
               {isMusicOn ? "Pause Music" : "Play Music"}
             </button>
             <button
               type="button"
               onClick={() => scrollToId("contact")}
-              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 lg:inline-flex"
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 xl:inline-flex"
             >
               Plan Your Event
             </button>
             <a
               href="/booking"
-              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 lg:inline-flex"
+              className="gold-shimmer hidden rounded-full bg-gradient-to-r from-[color:var(--gold)] via-[#e3c37a] to-[color:var(--gold)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#1A1A1A] shadow-md shadow-black/30 hover:brightness-105 2xl:inline-flex"
             >
               Book Now
             </a>
@@ -511,7 +587,7 @@ export function App() {
         {isMobileMenuOpen && (
           <div
             id="mobile-navigation"
-            className="absolute inset-x-0 top-full border-t border-white/10 bg-[#1A1A1A]/95 px-5 py-4 text-[color:var(--cream)] shadow-xl shadow-black/30 backdrop-blur-xl lg:hidden"
+            className="absolute inset-x-0 top-full border-t border-white/10 bg-[#1A1A1A]/95 px-5 py-4 text-[color:var(--cream)] shadow-xl shadow-black/30 backdrop-blur-xl xl:hidden"
           >
             <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl flex-col gap-1">
               {navItems.map((item) => (
@@ -520,7 +596,7 @@ export function App() {
                   type="button"
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    scrollToId(item.href);
+                    navigateTo(item.href);
                   }}
                   className={`rounded-xl px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] transition ${
                     activeSection === item.href
@@ -832,6 +908,282 @@ export function App() {
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section id="celebrations" className="bg-[color:var(--cream)] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                Find your occasion
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                Celebrations, thoughtfully planned
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                Choose an occasion to explore planning services. Tell us what you have in mind
+                and our team can help you shape the details.
+              </p>
+            </div>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {celebrationTypes.map((celebration, index) => (
+                <button
+                  key={celebration}
+                  type="button"
+                  onClick={() => scrollToId("contact")}
+                  className="group flex min-h-28 flex-col justify-between rounded-2xl border border-black/5 bg-white p-4 text-left shadow-sm transition hover:-translate-y-1 hover:border-[color:var(--gold)]/70 hover:shadow-lg"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[color:var(--cream)] text-sm font-semibold text-[color:var(--maroon)]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="mt-4 text-sm font-semibold text-zinc-800 group-hover:text-[color:var(--maroon)]">
+                    {celebration}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="find-vendors" className="bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                  Vendor directory
+                </p>
+                <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                  Find services for your celebration
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                  Browse service categories and enquire about the providers you need.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollToId("contact")}
+                className="rounded-xl bg-[color:var(--maroon)] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-[#5e172d]"
+              >
+                Ask about a vendor
+              </button>
+            </div>
+
+            <div className="mt-7 grid gap-3 rounded-2xl border border-black/5 bg-[color:var(--cream)]/60 p-4 sm:grid-cols-2">
+              <label className="text-xs font-medium text-zinc-700">
+                Search services
+                <input
+                  type="search"
+                  value={vendorSearch}
+                  onChange={(event) => setVendorSearch(event.target.value)}
+                  placeholder="Try catering or photography"
+                  className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-zinc-900 outline-none focus:border-[color:var(--gold)]"
+                />
+              </label>
+              <label className="text-xs font-medium text-zinc-700">
+                Service category
+                <select
+                  value={selectedVendorCategory}
+                  onChange={(event) => setSelectedVendorCategory(event.target.value)}
+                  className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-zinc-900 outline-none focus:border-[color:var(--gold)]"
+                >
+                  <option>All services</option>
+                  {vendorCategories.map((category) => (
+                    <option key={category}>{category}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {visibleVendorCategories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => {
+                    setSelectedVendorCategory(category);
+                    scrollToId("contact");
+                  }}
+                  className="flex items-center justify-between rounded-xl border border-black/5 bg-white px-4 py-4 text-left text-sm font-medium text-zinc-800 transition hover:border-[color:var(--gold)]/70 hover:text-[color:var(--maroon)]"
+                >
+                  {category}
+                  <span aria-hidden="true">→</span>
+                </button>
+              ))}
+              {visibleVendorCategories.length === 0 && (
+                <p className="sm:col-span-2 lg:col-span-4 rounded-xl border border-dashed border-black/10 px-4 py-8 text-center text-sm text-zinc-500">
+                  No service categories match that search.
+                </p>
+              )}
+            </div>
+            <p className="mt-5 text-xs leading-relaxed text-zinc-500">
+              Vendor profiles, availability, ratings and live location filters are not connected
+              yet. These category links are a frontend preview; contact us to enquire.
+            </p>
+          </div>
+        </section>
+
+        <section id="budget-planner" className="bg-[color:var(--cream)] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+                Budget planner preview
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                Shape a celebration budget
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-700 sm:text-base">
+                Adjust a sample budget and category estimates. This preview is not saved and
+                does not include actual vendor quotes or expenses.
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+              <div className="rounded-3xl bg-[#1A1A1A] p-6 text-[color:var(--cream)] shadow-xl shadow-black/10 sm:p-8">
+                <label htmlFor="budget-total" className="text-xs font-medium text-white/70">
+                  Estimated total budget
+                </label>
+                <div className="mt-3 flex items-center rounded-xl border border-white/15 bg-white/5 px-4">
+                  <span className="text-[color:var(--gold)]">₹</span>
+                  <input
+                    id="budget-total"
+                    type="number"
+                    min="0"
+                    step="10000"
+                    value={budgetTotal}
+                    onChange={(event) => {
+                      setBudgetTotal(Math.max(0, Number(event.target.value) || 0));
+                      setBudgetEdits({});
+                    }}
+                    className="w-full bg-transparent px-3 py-3 text-lg font-semibold text-white outline-none"
+                  />
+                </div>
+                <p className="mt-5 text-[10px] uppercase tracking-[0.18em] text-white/50">
+                  Remaining after planned allocations
+                </p>
+                <p
+                  className={`mt-2 font-display text-3xl font-semibold ${
+                    remainingBudget < 0 ? "text-red-300" : "text-[color:var(--gold)]"
+                  }`}
+                >
+                  {remainingBudget < 0 ? "−" : ""}
+                  ₹{Math.abs(remainingBudget).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-2 text-xs text-white/60">
+                  {remainingBudget < 0 ? "Over the estimate" : "Available to allocate"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setBudgetEdits({})}
+                  className="mt-6 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10"
+                >
+                  Reset suggested allocations
+                </button>
+              </div>
+
+              <div className="rounded-3xl border border-black/5 bg-white p-5 shadow-sm sm:p-7">
+                <div className="flex items-center justify-between gap-3 border-b border-black/5 pb-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-900">Category allocations</h3>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Allocated: ₹{allocatedBudget.toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[color:var(--cream)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--maroon)]">
+                    Editable preview
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {budgetAllocations.map((item) => (
+                    <label key={item.name} className="text-[11px] font-medium text-zinc-600">
+                      {item.name}
+                      <div className="mt-1 flex items-center rounded-lg border border-black/10 px-3">
+                        <span className="text-zinc-400">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label={`${item.name} allocation`}
+                          value={item.amount}
+                          onChange={(event) => {
+                            const amount = Math.max(0, Number(event.target.value) || 0);
+                            setBudgetEdits((current) => ({ ...current, [item.name]: amount }));
+                          }}
+                          className="w-full bg-transparent px-2 py-2 text-xs text-zinc-900 outline-none"
+                        />
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ai-assistant" className="bg-[#1A1A1A] py-16 text-[color:var(--cream)] sm:py-20">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:px-8">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--gold)]">
+                Planning assistant preview
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                A little inspiration for your next step
+              </h2>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/70 sm:text-base">
+                Explore planning prompts to get started. An AI service is not connected, so this
+                preview will not generate recommendations or answers.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {["Plan my wedding", "Create a budget", "Find a venue", "Build a checklist"].map(
+                  (prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => setAssistantPrompt(prompt)}
+                      className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/80 transition hover:border-[color:var(--gold)]/60 hover:text-[color:var(--gold)]"
+                    >
+                      {prompt}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+            <div className="rounded-3xl border border-white/10 bg-white/5 p-5 sm:p-7">
+              <label htmlFor="assistant-prompt" className="text-xs font-medium text-white/70">
+                Your planning prompt
+              </label>
+              <textarea
+                id="assistant-prompt"
+                rows={4}
+                value={assistantPrompt}
+                onChange={(event) => setAssistantPrompt(event.target.value)}
+                placeholder="For example: I’m planning a celebration in Bengaluru…"
+                className="mt-3 w-full resize-y rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-white outline-none placeholder:text-white/35 focus:border-[color:var(--gold)]/60"
+              />
+              <p className="mt-3 text-[11px] text-white/50">
+                Preview only — prompts are not sent or stored.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="my-events" className="bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--maroon)]">
+              My events
+            </p>
+            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+              Your celebration workspace
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
+              Event workspaces, task lists and saved plans are not connected yet. Start an
+              enquiry and our team can help you plan your next celebration.
+            </p>
+            <button
+              type="button"
+              onClick={() => scrollToId("contact")}
+              className="mt-7 rounded-xl bg-[color:var(--maroon)] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-[#5e172d]"
+            >
+              Start planning
+            </button>
           </div>
         </section>
 
@@ -1175,12 +1527,15 @@ export function App() {
                           Select event type
                         </option>
                         <option>Wedding</option>
-                        <option>Engagement / Reception</option>
+                        <option>Engagement</option>
+                        <option>Baby Shower</option>
+                        <option>Birthday Party</option>
+                        <option>Anniversary Celebration</option>
                         <option>Housewarming (Griha Pravesh)</option>
                         <option>Naming Ceremony</option>
                         <option>Corporate Event</option>
-                        <option>Birthday / Private Event</option>
-                        <option>Other</option>
+                        <option>Traditional Function</option>
+                        <option>Other Celebration</option>
                       </select>
                       <label
                         htmlFor="eventType"
@@ -1257,9 +1612,11 @@ export function App() {
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:px-8">
           <div>
             <div className="flex items-center gap-3">
-              <div className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--gold)] to-[#a5833a] shadow-sm">
-                <span className="font-display text-lg font-bold text-[#1A1A1A]">S</span>
-              </div>
+              <img
+                src="/sambrama-logo.jpeg"
+                alt=""
+                className="h-10 w-10 rounded-full border border-[color:var(--gold)]/70 object-cover shadow-sm"
+              />
               <div>
                 <p className="font-display text-sm font-semibold text-[color:var(--maroon)]">
                   SAMBRAMA
@@ -1285,7 +1642,7 @@ export function App() {
                   <button
                     key={item.href}
                     type="button"
-                    onClick={() => scrollToId(item.href)}
+                    onClick={() => navigateTo(item.href)}
                     className="block text-[11px] text-zinc-600 transition hover:text-[color:var(--maroon)]"
                   >
                     {item.label}

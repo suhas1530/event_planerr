@@ -228,7 +228,11 @@ export function AdminPanel() {
       <main className="flex min-h-screen items-center justify-center bg-[#f7f7f5] px-4 py-10 text-[#262822]">
         <section className="w-full max-w-md rounded-3xl border border-black/[0.06] bg-white p-7 shadow-xl shadow-black/[0.04] sm:p-9">
           <a href="/" className="mb-8 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6b1d2f] font-display text-xl font-semibold text-white">S</span>
+            <img
+              src="/sambrama-logo.jpeg"
+              alt=""
+              className="h-11 w-11 rounded-full border border-[#d6b66f] object-cover"
+            />
             <span>
               <span className="block font-display text-sm font-bold tracking-[0.12em]">SAMBRAMA</span>
               <span className="mt-0.5 block text-[10px] uppercase tracking-[0.18em] text-zinc-400">Admin workspace</span>
@@ -285,7 +289,11 @@ export function AdminPanel() {
     <div className="min-h-screen bg-[#f7f7f5] text-[#262822] lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="flex flex-col border-r border-black/[0.06] bg-white lg:fixed lg:inset-y-0 lg:w-[248px]">
         <a href="/" className="flex items-center gap-3 border-b border-black/[0.06] px-6 py-6">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6b1d2f] font-display text-xl font-semibold text-white">S</span>
+          <img
+            src="/sambrama-logo.jpeg"
+            alt=""
+            className="h-10 w-10 rounded-full border border-[#d6b66f] object-cover"
+          />
           <span>
             <span className="block font-display text-sm font-bold tracking-[0.12em]">SAMBRAMA</span>
             <span className="mt-0.5 block text-[10px] uppercase tracking-[0.18em] text-zinc-400">Admin workspace</span>
